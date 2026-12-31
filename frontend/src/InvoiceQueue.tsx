@@ -6,14 +6,29 @@ export function InvoiceQueue({ userId }: { userId: string }) {
   const [items, setItems] = useState<Invoice[]>([]);
 
   useEffect(() => {
+    let ignore = false;
+    setItems([]);
+
     fetch("/invoices", { headers: { "X-User-Id": userId } })
       .then((r) => r.json())
-      .then((data) => setItems(data.items));
+      .then((data) => {
+        if (!ignore) {
+          setItems(data.items);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
   }, [userId]);
 
   async function approve(id: number) {
-    await fetch(`/invoices/${id}/approve`, { method: "POST", headers: { "X-User-Id": userId } });
-    setItems(items.map((i) => (i.id === id ? { ...i, status: "approved" } : i)));
+    await fetch(`/invoices/${id}/approve`, {
+      method: "POST",
+      headers: { "X-User-Id": userId },
+    });
+    setItems(
+      items.map((i) => (i.id === id ? { ...i, status: "approved" } : i)),
+    );
   }
 
   return (
@@ -21,7 +36,10 @@ export function InvoiceQueue({ userId }: { userId: string }) {
       {items.map((i) => (
         <li key={i.id}>
           {i.vendor}: ${i.amount.toFixed(2)} ({i.status})
-          <button disabled={i.status !== "pending"} onClick={() => approve(i.id)}>
+          <button
+            disabled={i.status !== "pending"}
+            onClick={() => approve(i.id)}
+          >
             Approve
           </button>
         </li>
